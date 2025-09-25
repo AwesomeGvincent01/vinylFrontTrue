@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
-using WMPLib; // Windows Media Player reference
+using WMPLib;
 using vinylApp.Repositories;
 
 namespace vinylFront
@@ -10,120 +11,103 @@ namespace vinylFront
     {
         private StorageManager storageManager;
 
-        // Image fields for hover effects
-        private Image loginHover;
-        private Image registerHover;
-        private Image exitHover;
-        private Image exitNormal;
-
-        // Sound players
         private WindowsMediaPlayer hoverPlayer;
         private WindowsMediaPlayer clickPlayer;
 
-        // Panel for pbExit
-        private Panel panelExit;
+        // === Container panel for swapping screens ===
+        private Panel panelMain;
 
         public Form1()
         {
             InitializeComponent();
 
-            string connectionString = "Data Source=(LocalDB)\\MSSQLLocalDB;AttachDbFilename=\"C:\\Users\\vgkel\\Downloads\\VK_PROJECT (2)\\VK_PROJECT\\vinylVault\\vinylApp (1)\\vinylVault.mdf\";Integrated Security=True;Connect Timeout=30";
+            // Set custom app icon (from Resources folder)
+            this.Icon = new Icon(ResourcePath("icon.ico"));
+            this.Text = "VinylVault";
+
+            string connectionString =
+                "Data Source=(LocalDB)\\MSSQLLocalDB;AttachDbFilename=\"C:\\Users\\vgkel\\Downloads\\VK_PROJECT (2)\\VK_PROJECT\\vinylVault\\vinylApp (1)\\vinylVault.mdf\";Integrated Security=True;Connect Timeout=30";
+
             storageManager = new StorageManager(connectionString);
+
+            // Create main container panel
+            panelMain = new Panel
+            {
+                Dock = DockStyle.Fill
+            };
+            this.Controls.Add(panelMain);
+
+            // Show the main menu content first
+            ShowMainMenu();
         }
 
-        private void Form1_Load(object sender, EventArgs e)
+        // === Show main menu UI ===
+        public void ShowMainMenu()
         {
-            // Load hover images
-            loginHover = Image.FromFile("login_hover.png");
-            registerHover = Image.FromFile("register_hover.png");
-            exitHover = Image.FromFile("exit_hover.png");
-            exitNormal = pbExit.Image;
-            pbExit.BringToFront();
+            panelMain.Controls.Clear();
 
-            // Initialize sound players
-            hoverPlayer = new WindowsMediaPlayer();
-            hoverPlayer.URL = "hover.mp3";
-            hoverPlayer.settings.volume = 100;
-            hoverPlayer.settings.setMode("loop", false);
+            // Example: put your main menu UI inside a panel
+            var menuPanel = new Panel { Dock = DockStyle.Fill };
 
-            clickPlayer = new WindowsMediaPlayer();
-            clickPlayer.URL = "select.mp3";
-            clickPlayer.settings.volume = 100;
-            clickPlayer.settings.setMode("loop", false);
-
-            // Setup pbLogin1
-            pbLogin1.MouseEnter += (s, ev) =>
+            // LOGIN button
+            var btnLogin = new Button
             {
-                pbLogin1.Image = loginHover;
-                hoverPlayer.controls.stop(); hoverPlayer.controls.play();
+                Text = "LOGIN",
+                Size = new Size(200, 60),
+                Location = new Point(100, 100)
             };
-            pbLogin1.MouseLeave += (s, ev) => pbLogin1.Image = Image.FromFile("login_normal.png");
-            pbLogin1.Click += (s, ev) =>
+            btnLogin.Click += (s, e) =>
             {
-                clickPlayer.controls.stop(); clickPlayer.controls.play();
-                btnLogin_Click(s, ev);
+                LoadScreen(new LoginForm(this, storageManager));
             };
-            pbLogin1.Cursor = Cursors.Hand;
+            menuPanel.Controls.Add(btnLogin);
 
-            // Setup pbRegister1
-            pbRegister1.MouseEnter += (s, ev) =>
+            // REGISTER button
+            var btnRegister = new Button
             {
-                pbRegister1.Image = registerHover;
-                hoverPlayer.controls.stop(); hoverPlayer.controls.play();
+                Text = "REGISTER",
+                Size = new Size(200, 60),
+                Location = new Point(100, 200)
             };
-            pbRegister1.MouseLeave += (s, ev) => pbRegister1.Image = Image.FromFile("register_normal.png");
-            pbRegister1.Click += (s, ev) =>
+            btnRegister.Click += (s, e) =>
             {
-                clickPlayer.controls.stop(); clickPlayer.controls.play();
-                btnRegister_Click(s, ev);
+                LoadScreen(new RegisterForm(this, storageManager));
             };
-            pbRegister1.Cursor = Cursors.Hand;
+            menuPanel.Controls.Add(btnRegister);
 
-            // Setup smaller hitbox for pbExit
-            panelExit = new Panel();
-            panelExit.Size = pbExit.Size;
-            panelExit.Location = pbExit.Location;
-            panelExit.BackColor = Color.Transparent;
-            panelExit.Controls.Add(pbExit);
-            this.Controls.Add(panelExit);
-
-            pbExit.Size = new Size(pbExit.Width - 10, pbExit.Height - 10);
-            pbExit.Location = new Point(5, 5);
-            pbExit.MouseEnter += (s, ev) =>
+            // EXIT button
+            var btnExit = new Button
             {
-                pbExit.Image = exitHover;
-                hoverPlayer.controls.stop(); hoverPlayer.controls.play();
+                Text = "EXIT",
+                Size = new Size(200, 60),
+                Location = new Point(100, 300)
             };
-            pbExit.MouseLeave += (s, ev) => pbExit.Image = exitNormal;
-            pbExit.Click += (s, ev) =>
-            {
-                clickPlayer.controls.stop(); clickPlayer.controls.play();
-                Application.Exit();
-            };
-            pbExit.Cursor = Cursors.Hand;
+            btnExit.Click += (s, e) => Application.Exit();
+            menuPanel.Controls.Add(btnExit);
 
-            this.Controls.Remove(pbExit);
+            panelMain.Controls.Add(menuPanel);
         }
 
-        private void btnLogin_Click(object sender, EventArgs e)
+        // === Swapping logic ===
+        public void LoadScreen(Form childForm)
         {
-            LoginForm loginForm = new LoginForm(storageManager);
-            loginForm.Show();
-            this.Hide();
+            panelMain.Controls.Clear();
+            childForm.TopLevel = false;
+            childForm.Dock = DockStyle.Fill;
+            childForm.FormBorderStyle = FormBorderStyle.None;
+            panelMain.Controls.Add(childForm);
+            childForm.Show();
         }
 
-        private void btnRegister_Click(object sender, EventArgs e)
-        {
-            RegisterForm registerForm = new RegisterForm(storageManager);
-            registerForm.Show();
-            this.Hide();
-        }
+        private static string ResourcePath(string fileName) =>
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", fileName);
 
-        private void pbLogin1_Click(object sender, EventArgs e)
+        private static WindowsMediaPlayer LoadAudio(string fileName, int volume = 100)
         {
-            // not used
+            var player = new WindowsMediaPlayer { URL = ResourcePath(fileName) };
+            player.settings.volume = volume;
+            player.settings.setMode("loop", false);
+            return player;
         }
     }
 }
-
-

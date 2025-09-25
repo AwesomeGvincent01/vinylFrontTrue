@@ -15,10 +15,12 @@ namespace vinylFront
     public partial class RegisterForm : Form
     {
         private StorageManager storageManager;
+        private Form1 mainForm;
 
-        public RegisterForm(StorageManager sm)
+        public RegisterForm(Form1 form1, StorageManager sm)
         {
             InitializeComponent();
+            mainForm = form1;
             storageManager = sm;
         }
 
@@ -50,12 +52,13 @@ namespace vinylFront
             int newId = storageManager.InsertUser(newUser);
 
             MessageBox.Show($"User registered successfully! ID: {newId}", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            this.Close(); // or redirect back to login
+            this.Close();
         }
 
         private void btnBack_Click(object sender, EventArgs e)
         {
-            this.Close(); // Go back to main menu
+            mainForm.Show();
+            this.Close();
         }
     }
 }

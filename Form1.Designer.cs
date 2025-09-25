@@ -81,7 +81,6 @@
             pbLogin1.SizeMode = PictureBoxSizeMode.StretchImage;
             pbLogin1.TabIndex = 8;
             pbLogin1.TabStop = false;
-            pbLogin1.Click += pbLogin1_Click;
             // 
             // pictureBox3
             // 
@@ -105,8 +104,8 @@
             Controls.Add(pbRegister1);
             Controls.Add(pictureBox1);
             Name = "Form1";
+            StartPosition = FormStartPosition.CenterScreen;
             Text = "Welcome";
-            Load += Form1_Load;
             ((System.ComponentModel.ISupportInitialize)pbRegister1).EndInit();
             ((System.ComponentModel.ISupportInitialize)pbExit).EndInit();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
